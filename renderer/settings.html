@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PureView 設定</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <main id="settingsRoot">
+      <header id="settingsHeader">
+        <h1>設定</h1>
+      </header>
+
+      <section id="settingsBody">
+        <aside id="settingsTabs" role="tablist" aria-label="設定カテゴリ">
+          <button class="settings-tab active" data-tab="general" role="tab" aria-selected="true">一般</button>
+        </aside>
+
+        <section id="settingsPanels">
+          <section class="settings-panel active" data-panel="general" role="tabpanel" aria-label="一般設定">
+            <label class="setting-item">
+              <input id="openInNewWindowCheckbox" type="checkbox" />
+              <span>ファイルを新規ウィンドウで開く</span>
+            </label>
+            <p class="setting-help">
+              有効にすると、プログラムから開く・既定アプリ（ダブルクリック）での画像オープン時に、既存ウィンドウを上書きせず新規ウィンドウで開きます。
+            </p>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="settings.js"></script>
+  </body>
+</html>

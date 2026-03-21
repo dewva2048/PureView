@@ -1,0 +1,91 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f3f3f3;
+  color: #1d1d1d;
+}
+
+#settingsRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#settingsHeader {
+  border-bottom: 1px solid #d5d5d5;
+  background: #ffffff;
+  padding: 14px 18px;
+}
+
+#settingsHeader h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#settingsBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+#settingsTabs {
+  width: 180px;
+  border-right: 1px solid #d5d5d5;
+  background: #fafafa;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-tab {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #d0d0d0;
+  background: #ffffff;
+  color: #222;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.settings-tab.active {
+  border-color: #4b87ff;
+  background: #edf3ff;
+}
+
+#settingsPanels {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 18px;
+  overflow: auto;
+}
+
+.settings-panel {
+  display: none;
+}
+
+.settings-panel.active {
+  display: block;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.setting-help {
+  margin: 10px 0 0;
+  color: #4c4c4c;
+  font-size: 13px;
+  line-height: 1.55;
+}

@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('pureViewApi', {
   showContextMenu: (state) => ipcRenderer.invoke('show-context-menu', state),
+  getSettings: () => ipcRenderer.invoke('get-settings'),
+  setOpenFileInNewWindow: (value) => ipcRenderer.invoke('set-open-file-in-new-window', value),
+  openSettingsWindow: () => ipcRenderer.send('open-settings-window'),
   onContextAction: (callback) => {
     const wrapped = (_event, action) => callback(action);
     ipcRenderer.on('context-action', wrapped);

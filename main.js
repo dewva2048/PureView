@@ -6,9 +6,14 @@ const { fileURLToPath, pathToFileURL } = require('url');
 const SUPPORTED_EXT = new Set(['.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.ico', '.webp']);
 const IS_WINDOWS = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
+const DEFAULT_SETTINGS = {
+  openFileInNewWindow: false
+};
 
 let mainWindow = null;
+let settingsWindow = null;
 let pendingFilePaths = [];
+let appSettings = { ...DEFAULT_SETTINGS };
 let windowDragState = {
   active: false,
   windowId: null,
@@ -27,6 +32,38 @@ if (!hasSingleInstanceLock) {
 function isImageFile(filePath) {
   if (!filePath) return false;
   return SUPPORTED_EXT.has(path.extname(filePath).toLowerCase());
+}
+
+function getSettingsFilePath() {
+  return path.join(app.getPath('userData'), 'settings.json');
+}
+
+function loadSettings() {
+  try {
+    const settingsFilePath = getSettingsFilePath();
+    if (!fs.existsSync(settingsFilePath)) {
+      appSettings = { ...DEFAULT_SETTINGS };
+      return;
+    }
+
+    const raw = fs.readFileSync(settingsFilePath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    appSettings = {
+      ...DEFAULT_SETTINGS,
+      ...parsed
+    };
+  } catch {
+    appSettings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveSettings() {
+  try {
+    const settingsFilePath = getSettingsFilePath();
+    fs.writeFileSync(settingsFilePath, JSON.stringify(appSettings, null, 2), 'utf-8');
+  } catch {
+    // Ignore persistence errors and keep app running.
+  }
 }
 
 function normalizeCandidatePath(value) {
@@ -119,6 +156,55 @@ function createWindow(initialFilePath = null) {
   return win;
 }
 
+function createSettingsWindow() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return settingsWindow;
+  }
+
+  settingsWindow = new BrowserWindow({
+    width: 680,
+    height: 520,
+    minWidth: 560,
+    minHeight: 420,
+    frame: true,
+    show: false,
+    title: 'PureView 設定',
+    autoHideMenuBar: true,
+    resizable: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  settingsWindow.loadFile(path.join(__dirname, 'renderer', 'settings.html'));
+  settingsWindow.once('ready-to-show', () => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.show();
+      settingsWindow.focus();
+    }
+  });
+
+  settingsWindow.on('closed', () => {
+    settingsWindow = null;
+  });
+
+  return settingsWindow;
+}
+
+function openImagesInNewWindows(filePaths) {
+  const images = filePaths
+    .map(normalizeCandidatePath)
+    .filter((filePath) => Boolean(filePath));
+  if (images.length === 0) return;
+
+  for (const imagePath of images) {
+    createWindow(imagePath);
+  }
+}
+
 function openImagesInWindows(filePaths) {
   const images = filePaths
     .map(normalizeCandidatePath)
@@ -147,10 +233,16 @@ function openImagesInWindows(filePaths) {
 }
 
 app.whenReady().then(() => {
+  loadSettings();
+
   const startupImages = pendingFilePaths.length > 0 ? pendingFilePaths : resolveStartupImages(process.argv);
 
   if (startupImages.length > 0) {
-    openImagesInWindows(startupImages);
+    if (appSettings.openFileInNewWindow) {
+      openImagesInNewWindows(startupImages);
+    } else {
+      openImagesInWindows(startupImages);
+    }
   } else {
     createWindow();
   }
@@ -164,10 +256,20 @@ app.whenReady().then(() => {
 
 app.on('second-instance', (_event, argv) => {
   const imagePaths = resolveStartupImages(argv);
-  if (imagePaths.length === 0) return;
+
+  if (imagePaths.length === 0) {
+    if (app.isReady()) {
+      createWindow();
+    }
+    return;
+  }
 
   if (app.isReady()) {
-    openImagesInWindows(imagePaths);
+    if (appSettings.openFileInNewWindow) {
+      openImagesInNewWindows(imagePaths);
+    } else {
+      openImagesInWindows(imagePaths);
+    }
   } else {
     pendingFilePaths.push(...imagePaths);
   }
@@ -186,19 +288,38 @@ app.on('open-file', (event, filePath) => {
   pendingFilePaths.push(normalized);
 
   if (app.isReady()) {
-    const windows = BrowserWindow.getAllWindows();
-    if (windows.length === 0) {
-      openImagesInWindows(pendingFilePaths);
+    if (appSettings.openFileInNewWindow) {
+      openImagesInNewWindows([normalized]);
       pendingFilePaths = [];
     } else {
-      openImagesInWindows([normalized]);
+      const windows = BrowserWindow.getAllWindows();
+      if (windows.length === 0) {
+        openImagesInWindows(pendingFilePaths);
+        pendingFilePaths = [];
+      } else {
+        openImagesInWindows([normalized]);
+      }
     }
   }
 });
 
 ipcMain.on('open-image-paths', (_event, filePaths) => {
   if (!Array.isArray(filePaths)) return;
-  openImagesInWindows(filePaths);
+  openImagesInNewWindows(filePaths);
+});
+
+ipcMain.on('open-settings-window', () => {
+  createSettingsWindow();
+});
+
+ipcMain.handle('get-settings', () => {
+  return { ...appSettings };
+});
+
+ipcMain.handle('set-open-file-in-new-window', (_event, value) => {
+  appSettings.openFileInNewWindow = Boolean(value);
+  saveSettings();
+  return { ...appSettings };
 });
 
 ipcMain.handle('show-context-menu', async (event, state) => {
@@ -243,6 +364,13 @@ ipcMain.handle('show-context-menu', async (event, state) => {
           openImagesInWindows(result.filePaths);
         }
       }
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '設定',
+      click: () => createSettingsWindow()
     },
     {
       type: 'separator'

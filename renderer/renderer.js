@@ -345,6 +345,11 @@ window.pureViewApi.onContextAction((action) => {
 
   if (action === 'toggle-fullscreen') {
     window.pureViewApi.sendWindowCommand('toggle-fullscreen');
+    return;
+  }
+
+  if (action === 'open-settings') {
+    window.pureViewApi.openSettingsWindow();
   }
 });
 

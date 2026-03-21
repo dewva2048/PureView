@@ -128,7 +128,7 @@ function parsePercentInput(rawText) {
   return clamp(value, 1, 800);
 }
 
-function fitImageToViewport() {
+function recalculateBaseFitScale() {
   if (!state.loaded) return;
 
   const vw = viewerEl.clientWidth;
@@ -139,6 +139,10 @@ function fitImageToViewport() {
   if (!vw || !vh || !iw || !ih) return;
 
   state.baseFitScale = Math.min(vw / iw, vh / ih, 1);
+}
+
+function fitImageToViewport() {
+  recalculateBaseFitScale();
   resetView();
 }
 
@@ -323,7 +327,9 @@ window.addEventListener('keydown', (event) => {
 
 window.addEventListener('resize', () => {
   if (state.loaded) {
-    fitImageToViewport();
+    recalculateBaseFitScale();
+    updateTransform();
+    updateZoomControls();
   }
 });
 

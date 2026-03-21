@@ -16,6 +16,10 @@ const state = {
   baseFitScale: 1,
   panX: 0,
   panY: 0,
+  lastViewerWidth: 0,
+  lastViewerHeight: 0,
+  lastScreenX: 0,
+  lastScreenY: 0,
   leftDraggingWindow: false,
   rightDraggingImage: false,
   rightDragMoved: false,
@@ -146,6 +150,13 @@ function fitImageToViewport() {
   resetView();
 }
 
+function refreshResizeReference() {
+  state.lastViewerWidth = viewerEl.clientWidth;
+  state.lastViewerHeight = viewerEl.clientHeight;
+  state.lastScreenX = window.screenX;
+  state.lastScreenY = window.screenY;
+}
+
 function setImage(src) {
   imageEl.src = src;
 }
@@ -172,6 +183,7 @@ imageEl.addEventListener('load', () => {
   state.loaded = true;
   imageEl.style.display = 'block';
   fitImageToViewport();
+  refreshResizeReference();
   updateZoomControls();
 });
 
@@ -327,9 +339,27 @@ window.addEventListener('keydown', (event) => {
 
 window.addEventListener('resize', () => {
   if (state.loaded) {
+    const currentViewerWidth = viewerEl.clientWidth;
+    const currentViewerHeight = viewerEl.clientHeight;
+    const widthDelta = currentViewerWidth - state.lastViewerWidth;
+    const heightDelta = currentViewerHeight - state.lastViewerHeight;
+    const screenXDelta = window.screenX - state.lastScreenX;
+    const screenYDelta = window.screenY - state.lastScreenY;
+
+    if (widthDelta !== 0) {
+      const leftEdgeMoved = Math.abs(screenXDelta) > 0.5;
+      state.panX += leftEdgeMoved ? widthDelta / 2 : -widthDelta / 2;
+    }
+
+    if (heightDelta !== 0) {
+      const topEdgeMoved = Math.abs(screenYDelta) > 0.5;
+      state.panY += topEdgeMoved ? heightDelta / 2 : -heightDelta / 2;
+    }
+
     recalculateBaseFitScale();
     updateTransform();
     updateZoomControls();
+    refreshResizeReference();
   }
 });
 

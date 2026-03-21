@@ -36,3 +36,114 @@ body {
   display: none;
   image-rendering: auto;
 }
+
+#zoomPanel {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: min(420px, calc(100vw - 28px));
+  padding: 10px;
+  background: rgba(18, 18, 18, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  backdrop-filter: blur(6px);
+  z-index: 20;
+}
+
+#zoomPanel.hidden {
+  display: none;
+}
+
+#zoomRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#zoomInputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 116px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#zoomInput {
+  width: calc(100% - 28px);
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: #f3f3f3;
+  padding: 0 8px;
+  font-size: 13px;
+  outline: none;
+}
+
+#zoomInputWrap:focus-within {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+#zoomToggle {
+  width: 28px;
+  height: 100%;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f3f3;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+#zoomToggle:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+#zoomOptions {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: 116px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(22, 22, 22, 0.95);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  z-index: 30;
+}
+
+#zoomOptions.hidden {
+  display: none;
+}
+
+.zoom-option {
+  width: 100%;
+  height: 30px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: #f3f3f3;
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  padding: 0 8px;
+}
+
+.zoom-option:last-child {
+  border-bottom: none;
+}
+
+.zoom-option:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.zoom-option.active {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+#zoomRange {
+  width: 100%;
+  margin: 0;
+  flex: 1;
+}

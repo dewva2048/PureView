@@ -10,7 +10,9 @@
 - Multi-file open (additional files open in separate windows)
 - Wheel zoom (`+` / `-` / `0` keyboard shortcuts also supported)
 - Left drag anywhere to move the window
-- Right click context menu: reset, open image, quit
+- Right drag to move image inside the window
+- Right click context menu: zoom reset, center image in window, fullscreen toggle, zoom panel toggle, open image, quit
+- Zoom panel (1-800%) with slider, direct `%` input, and an upward preset list (10,25,50,75,100,200..800)
 - `ESC` to quit
 - Supported formats: `png`, `jpg`, `jpeg`, `bmp`, `gif`, `tif`, `tiff`, `ico`, `webp`
 

@@ -14,6 +14,12 @@ let windowDragState = {
   startWindowY: 0
 };
 
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!hasSingleInstanceLock) {
+  app.quit();
+}
+
 function isImageFile(filePath) {
   if (!filePath) return false;
   return SUPPORTED_EXT.has(path.extname(filePath).toLowerCase());
@@ -34,8 +40,11 @@ function createWindow(initialFilePath = null) {
     minWidth: 420,
     minHeight: 280,
     frame: false,
+    roundedCorners: false,
     transparent: false,
     backgroundColor: '#101010',
+    fullscreenable: true,
+    simpleFullscreen: true,
     resizable: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -104,6 +113,17 @@ app.whenReady().then(() => {
   });
 });
 
+app.on('second-instance', (_event, argv) => {
+  const imagePaths = resolveStartupImages(argv);
+  if (imagePaths.length === 0) return;
+
+  if (app.isReady()) {
+    openImagesInWindows(imagePaths);
+  } else {
+    pendingFilePaths.push(...imagePaths);
+  }
+});
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
@@ -127,17 +147,24 @@ ipcMain.on('open-image-paths', (_event, filePaths) => {
 });
 
 ipcMain.handle('show-context-menu', (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+
   const menu = Menu.buildFromTemplate([
     {
       label: 'ズームリセット',
       click: () => event.sender.send('context-action', 'reset')
     },
     {
-      label: 'ウィンドウ中央に戻す',
-      click: () => {
-        const win = BrowserWindow.fromWebContents(event.sender);
-        if (win) win.center();
-      }
+      label: 'ウィンドウの中央に戻す',
+      click: () => event.sender.send('context-action', 'center-image')
+    },
+    {
+      label: '拡大縮小バーを表示/隠す',
+      click: () => event.sender.send('context-action', 'toggle-zoom-bar')
+    },
+    {
+      label: '全画面を開始/終了',
+      click: () => event.sender.send('context-action', 'toggle-fullscreen')
     },
     {
       type: 'separator'
@@ -169,25 +196,29 @@ ipcMain.handle('show-context-menu', (event) => {
     }
   ]);
 
-  menu.popup({ window: BrowserWindow.fromWebContents(event.sender) });
+  menu.popup({ window: win || undefined });
 });
 
-ipcMain.on('window-command', (_event, command) => {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
+ipcMain.on('window-command', (event, command) => {
+  const targetWindow = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+  if (!targetWindow || targetWindow.isDestroyed()) return;
 
   switch (command) {
     case 'close':
-      app.quit();
+      targetWindow.close();
       break;
     case 'toggle-maximize':
-      if (mainWindow.isMaximized()) {
-        mainWindow.unmaximize();
+      if (targetWindow.isMaximized()) {
+        targetWindow.unmaximize();
       } else {
-        mainWindow.maximize();
+        targetWindow.maximize();
       }
       break;
     case 'minimize':
-      mainWindow.minimize();
+      targetWindow.minimize();
+      break;
+    case 'toggle-fullscreen':
+      targetWindow.setFullScreen(!targetWindow.isFullScreen());
       break;
     default:
       break;

@@ -1,0 +1,231 @@
+const { app, BrowserWindow, ipcMain, Menu, dialog } = require('electron');
+const path = require('path');
+
+const SUPPORTED_EXT = new Set(['.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.ico', '.webp']);
+
+let mainWindow = null;
+let pendingFilePaths = [];
+let windowDragState = {
+  active: false,
+  windowId: null,
+  startMouseX: 0,
+  startMouseY: 0,
+  startWindowX: 0,
+  startWindowY: 0
+};
+
+function isImageFile(filePath) {
+  if (!filePath) return false;
+  return SUPPORTED_EXT.has(path.extname(filePath).toLowerCase());
+}
+
+function resolveStartupImages(argv) {
+  return argv.filter((arg) => {
+    if (!arg) return false;
+    if (arg.startsWith('-')) return false;
+    return isImageFile(arg);
+  });
+}
+
+function createWindow(initialFilePath = null) {
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 760,
+    minWidth: 420,
+    minHeight: 280,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#101010',
+    resizable: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  win.webContents.on('did-finish-load', () => {
+    if (initialFilePath) {
+      win.webContents.send('load-image-path', initialFilePath);
+    }
+  });
+
+  win.on('focus', () => {
+    mainWindow = win;
+  });
+
+  win.on('closed', () => {
+    if (mainWindow === win) {
+      mainWindow = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0] || null;
+    }
+  });
+
+  mainWindow = win;
+  return win;
+}
+
+function openImagesInWindows(filePaths) {
+  const images = filePaths.filter(isImageFile);
+  if (images.length === 0) return;
+
+  const windows = BrowserWindow.getAllWindows();
+  if (windows.length === 0) {
+    createWindow(images[0]);
+    for (const imagePath of images.slice(1)) {
+      createWindow(imagePath);
+    }
+    return;
+  }
+
+  const focused = BrowserWindow.getFocusedWindow() || windows[0];
+  focused.webContents.send('load-image-path', images[0]);
+  focused.focus();
+
+  for (const imagePath of images.slice(1)) {
+    createWindow(imagePath);
+  }
+}
+
+app.whenReady().then(() => {
+  const startupImages = pendingFilePaths.length > 0 ? pendingFilePaths : resolveStartupImages(process.argv);
+
+  if (startupImages.length > 0) {
+    openImagesInWindows(startupImages);
+  } else {
+    createWindow();
+  }
+
+  pendingFilePaths = [];
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('open-file', (event, filePath) => {
+  event.preventDefault();
+  if (!isImageFile(filePath)) return;
+
+  if (app.isReady()) {
+    openImagesInWindows([filePath]);
+  } else {
+    pendingFilePaths.push(filePath);
+  }
+});
+
+ipcMain.on('open-image-paths', (_event, filePaths) => {
+  if (!Array.isArray(filePaths)) return;
+  openImagesInWindows(filePaths);
+});
+
+ipcMain.handle('show-context-menu', (event) => {
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'ズームリセット',
+      click: () => event.sender.send('context-action', 'reset')
+    },
+    {
+      label: 'ウィンドウ中央に戻す',
+      click: () => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (win) win.center();
+      }
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '画像を開く',
+      click: async () => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (!win) return;
+
+        const result = await dialog.showOpenDialog(win, {
+          properties: ['openFile', 'multiSelections'],
+          filters: [
+            { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'tif', 'tiff', 'ico', 'webp'] }
+          ]
+        });
+
+        if (!result.canceled && result.filePaths.length > 0) {
+          openImagesInWindows(result.filePaths);
+        }
+      }
+    },
+    {
+      type: 'separator'
+    },
+    {
+      label: '終了',
+      click: () => app.quit()
+    }
+  ]);
+
+  menu.popup({ window: BrowserWindow.fromWebContents(event.sender) });
+});
+
+ipcMain.on('window-command', (_event, command) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+
+  switch (command) {
+    case 'close':
+      app.quit();
+      break;
+    case 'toggle-maximize':
+      if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+      } else {
+        mainWindow.maximize();
+      }
+      break;
+    case 'minimize':
+      mainWindow.minimize();
+      break;
+    default:
+      break;
+  }
+});
+
+ipcMain.on('start-window-drag', (event, payload) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return;
+  if (win.isMaximized()) return;
+
+  const bounds = win.getBounds();
+  windowDragState = {
+    active: true,
+    windowId: win.id,
+    startMouseX: payload.screenX,
+    startMouseY: payload.screenY,
+    startWindowX: bounds.x,
+    startWindowY: bounds.y
+  };
+});
+
+ipcMain.on('update-window-drag', (_event, payload) => {
+  if (!windowDragState.active || !windowDragState.windowId) return;
+
+  const win = BrowserWindow.fromId(windowDragState.windowId);
+  if (!win || win.isDestroyed() || win.isMaximized()) return;
+
+  const dx = payload.screenX - windowDragState.startMouseX;
+  const dy = payload.screenY - windowDragState.startMouseY;
+
+  win.setPosition(
+    Math.round(windowDragState.startWindowX + dx),
+    Math.round(windowDragState.startWindowY + dy)
+  );
+});
+
+ipcMain.on('end-window-drag', () => {
+  windowDragState.active = false;
+  windowDragState.windowId = null;
+});

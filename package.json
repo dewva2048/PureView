@@ -1,0 +1,94 @@
+{
+  "name": "nullviewer-remake",
+  "version": "0.1.0",
+  "description": "Ultra minimal frameless image viewer for Windows",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^31.1.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.nullviewer.remake",
+    "productName": "NullViewer",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "nullViewer.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "png",
+        "name": "PNG Image",
+        "description": "PNG image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "jpg",
+        "name": "JPEG Image",
+        "description": "JPEG image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "jpeg",
+        "name": "JPEG Image",
+        "description": "JPEG image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "bmp",
+        "name": "Bitmap Image",
+        "description": "Bitmap image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "gif",
+        "name": "GIF Image",
+        "description": "GIF image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "tiff",
+        "name": "TIFF Image",
+        "description": "TIFF image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "ico",
+        "name": "ICO Image",
+        "description": "Icon image",
+        "role": "Viewer"
+      },
+      {
+        "ext": "webp",
+        "name": "WebP Image",
+        "description": "WebP image",
+        "role": "Viewer"
+      }
+    ]
+  }
+}

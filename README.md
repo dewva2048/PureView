@@ -1,6 +1,6 @@
-# NullViewer Remake
+# PureView
 
-`NullViewer` inspired ultra-minimal image viewer.
+`PureView` ultra-minimal image viewer.
 
 ## Current Features
 
@@ -46,7 +46,7 @@ After installing via the generated installer:
 
 1. Right-click an image file (`.png` etc.)
 2. Choose "Open with" -> "Choose another app"
-3. Select `NullViewer`
+3. Select `PureView`
 4. Enable "Always use this app"
 
 Windows may still ask once depending on system policy/UAC settings, but installer registration is included.

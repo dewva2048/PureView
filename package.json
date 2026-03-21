@@ -1,5 +1,5 @@
 {
-  "name": "nullviewer-remake",
+  "name": "pureview",
   "version": "0.1.0",
   "description": "Ultra minimal frameless image viewer for Windows",
   "main": "main.js",
@@ -14,13 +14,13 @@
     "electron-builder": "^24.13.3"
   },
   "build": {
-    "appId": "com.nullviewer.remake",
-    "productName": "NullViewer",
+    "appId": "com.pureview.app",
+    "productName": "PureView",
     "files": [
       "main.js",
       "preload.js",
       "renderer/**/*",
-      "nullViewer.md"
+      "PureView.md"
     ],
     "win": {
       "target": [

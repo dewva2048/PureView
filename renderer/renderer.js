@@ -190,7 +190,7 @@ viewerEl.addEventListener('drop', (event) => {
     .filter((filePath) => typeof filePath === 'string' && filePath.length > 0);
 
   if (additionalPaths.length > 0) {
-    window.nullViewerApi.openImagePaths(additionalPaths);
+    window.pureViewApi.openImagePaths(additionalPaths);
   }
 });
 
@@ -210,7 +210,7 @@ viewerEl.addEventListener('contextmenu', (event) => {
   }
 
   event.preventDefault();
-  window.nullViewerApi.showContextMenu({
+  window.pureViewApi.showContextMenu({
     zoomPanelVisible: state.zoomPanelVisible
   });
 });
@@ -222,7 +222,7 @@ viewerEl.addEventListener('mousedown', (event) => {
 
   if (event.button === 0) {
     state.leftDraggingWindow = true;
-    window.nullViewerApi.startWindowDrag(event.screenX, event.screenY);
+    window.pureViewApi.startWindowDrag(event.screenX, event.screenY);
     return;
   }
 
@@ -238,7 +238,7 @@ viewerEl.addEventListener('mousedown', (event) => {
 
 window.addEventListener('mousemove', (event) => {
   if (state.leftDraggingWindow) {
-    window.nullViewerApi.updateWindowDrag(event.screenX, event.screenY);
+    window.pureViewApi.updateWindowDrag(event.screenX, event.screenY);
   }
 
   if (state.rightDraggingImage) {
@@ -258,7 +258,7 @@ window.addEventListener('mousemove', (event) => {
 window.addEventListener('mouseup', (event) => {
   if (event.button === 0) {
     state.leftDraggingWindow = false;
-    window.nullViewerApi.endWindowDrag();
+    window.pureViewApi.endWindowDrag();
     return;
   }
 
@@ -274,7 +274,7 @@ window.addEventListener('mouseup', (event) => {
 window.addEventListener('blur', () => {
   if (state.leftDraggingWindow) {
     state.leftDraggingWindow = false;
-    window.nullViewerApi.endWindowDrag();
+    window.pureViewApi.endWindowDrag();
   }
 
   state.rightDraggingImage = false;
@@ -287,13 +287,13 @@ window.addEventListener('keydown', (event) => {
   }
 
   if (event.key === 'Escape') {
-    window.nullViewerApi.sendWindowCommand('close');
+    window.pureViewApi.sendWindowCommand('close');
     return;
   }
 
   if (event.key === 'F11') {
     event.preventDefault();
-    window.nullViewerApi.sendWindowCommand('toggle-fullscreen');
+    window.pureViewApi.sendWindowCommand('toggle-fullscreen');
     return;
   }
 
@@ -318,7 +318,7 @@ window.addEventListener('resize', () => {
   }
 });
 
-window.nullViewerApi.onContextAction((action) => {
+window.pureViewApi.onContextAction((action) => {
   if (action === 'reset') {
     resetView();
     return;
@@ -335,11 +335,11 @@ window.nullViewerApi.onContextAction((action) => {
   }
 
   if (action === 'toggle-fullscreen') {
-    window.nullViewerApi.sendWindowCommand('toggle-fullscreen');
+    window.pureViewApi.sendWindowCommand('toggle-fullscreen');
   }
 });
 
-window.nullViewerApi.onLoadImagePath((fileUrl) => {
+window.pureViewApi.onLoadImagePath((fileUrl) => {
   setImage(fileUrl);
 });
 

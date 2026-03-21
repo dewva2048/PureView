@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, Menu, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const { fileURLToPath } = require('url');
 
 const SUPPORTED_EXT = new Set(['.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.ico', '.webp']);
 const IS_WINDOWS = process.platform === 'win32';
@@ -27,12 +29,41 @@ function isImageFile(filePath) {
   return SUPPORTED_EXT.has(path.extname(filePath).toLowerCase());
 }
 
+function normalizeIncomingPath(value) {
+  if (typeof value !== 'string') return null;
+
+  let normalized = value.trim();
+  if (!normalized) return null;
+
+  if ((normalized.startsWith('"') && normalized.endsWith('"')) || (normalized.startsWith("'") && normalized.endsWith("'"))) {
+    normalized = normalized.slice(1, -1).trim();
+  }
+
+  if (!normalized) return null;
+  if (normalized.startsWith('-')) return null;
+
+  try {
+    if (normalized.startsWith('file://')) {
+      normalized = fileURLToPath(normalized);
+    }
+  } catch {
+    return null;
+  }
+
+  if (!path.isAbsolute(normalized)) {
+    normalized = path.resolve(normalized);
+  }
+
+  if (!isImageFile(normalized)) return null;
+  if (!fs.existsSync(normalized)) return null;
+
+  return normalized;
+}
+
 function resolveStartupImages(argv) {
-  return argv.filter((arg) => {
-    if (!arg) return false;
-    if (arg.startsWith('-')) return false;
-    return isImageFile(arg);
-  });
+  return argv
+    .map(normalizeIncomingPath)
+    .filter((filePath) => Boolean(filePath));
 }
 
 function createWindow(initialFilePath = null) {
@@ -61,14 +92,13 @@ function createWindow(initialFilePath = null) {
   }
 
   const win = new BrowserWindow(winOptions);
-
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-
-  win.webContents.on('did-finish-load', () => {
-    if (initialFilePath) {
-      win.webContents.send('load-image-path', initialFilePath);
+  const initialImagePath = normalizeIncomingPath(initialFilePath);
+  win.webContents.once('did-finish-load', () => {
+    if (initialImagePath) {
+      win.webContents.send('load-image-path', initialImagePath);
     }
   });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   win.on('focus', () => {
     mainWindow = win;
@@ -85,7 +115,9 @@ function createWindow(initialFilePath = null) {
 }
 
 function openImagesInWindows(filePaths) {
-  const images = filePaths.filter(isImageFile);
+  const images = filePaths
+    .map(normalizeIncomingPath)
+    .filter((filePath) => Boolean(filePath));
   if (images.length === 0) return;
 
   const windows = BrowserWindow.getAllWindows();
@@ -141,8 +173,9 @@ app.on('window-all-closed', () => {
 
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
-  if (!isImageFile(filePath)) return;
-  pendingFilePaths.push(filePath);
+  const normalized = normalizeIncomingPath(filePath);
+  if (!normalized) return;
+  pendingFilePaths.push(normalized);
 
   if (app.isReady()) {
     const windows = BrowserWindow.getAllWindows();
@@ -150,7 +183,7 @@ app.on('open-file', (event, filePath) => {
       openImagesInWindows(pendingFilePaths);
       pendingFilePaths = [];
     } else {
-      openImagesInWindows([filePath]);
+      openImagesInWindows([normalized]);
     }
   }
 });

@@ -146,6 +146,13 @@ function setImage(src) {
   imageEl.src = src;
 }
 
+function loadInitialImageFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const imageUrl = params.get('image');
+  if (!imageUrl) return;
+  setImage(imageUrl);
+}
+
 function isSupportedImagePath(filePath) {
   if (!filePath) return false;
   const lower = filePath.toLowerCase();
@@ -154,6 +161,8 @@ function isSupportedImagePath(filePath) {
   }
   return false;
 }
+
+loadInitialImageFromQuery();
 
 imageEl.addEventListener('load', () => {
   state.loaded = true;

@@ -1,5 +1,4 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const { pathToFileURL } = require('url');
 
 contextBridge.exposeInMainWorld('pureViewApi', {
   showContextMenu: (state) => ipcRenderer.invoke('show-context-menu', state),
@@ -9,7 +8,7 @@ contextBridge.exposeInMainWorld('pureViewApi', {
     return () => ipcRenderer.removeListener('context-action', wrapped);
   },
   onLoadImagePath: (callback) => {
-    const wrapped = (_event, filePath) => callback(pathToFileURL(filePath).href);
+    const wrapped = (_event, fileUrl) => callback(fileUrl);
     ipcRenderer.on('load-image-path', wrapped);
     return () => ipcRenderer.removeListener('load-image-path', wrapped);
   },

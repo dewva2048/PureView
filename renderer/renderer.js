@@ -210,7 +210,9 @@ viewerEl.addEventListener('contextmenu', (event) => {
   }
 
   event.preventDefault();
-  window.nullViewerApi.showContextMenu();
+  window.nullViewerApi.showContextMenu({
+    zoomPanelVisible: state.zoomPanelVisible
+  });
 });
 
 viewerEl.addEventListener('mousedown', (event) => {

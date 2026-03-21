@@ -2,6 +2,8 @@ const { app, BrowserWindow, ipcMain, Menu, dialog } = require('electron');
 const path = require('path');
 
 const SUPPORTED_EXT = new Set(['.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tif', '.tiff', '.ico', '.webp']);
+const IS_WINDOWS = process.platform === 'win32';
+const IS_MAC = process.platform === 'darwin';
 
 let mainWindow = null;
 let pendingFilePaths = [];
@@ -34,24 +36,31 @@ function resolveStartupImages(argv) {
 }
 
 function createWindow(initialFilePath = null) {
-  const win = new BrowserWindow({
+  const winOptions = {
     width: 1100,
     height: 760,
     minWidth: 420,
     minHeight: 280,
     frame: false,
-    roundedCorners: false,
     transparent: false,
     backgroundColor: '#101010',
     fullscreenable: true,
-    simpleFullscreen: true,
     resizable: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
-  });
+  };
+
+  if (IS_WINDOWS) {
+    winOptions.roundedCorners = false;
+    winOptions.simpleFullscreen = true;
+  } else if (IS_MAC) {
+    winOptions.simpleFullscreen = false;
+  }
+
+  const win = new BrowserWindow(winOptions);
 
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
@@ -133,11 +142,16 @@ app.on('window-all-closed', () => {
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
   if (!isImageFile(filePath)) return;
+  pendingFilePaths.push(filePath);
 
   if (app.isReady()) {
-    openImagesInWindows([filePath]);
-  } else {
-    pendingFilePaths.push(filePath);
+    const windows = BrowserWindow.getAllWindows();
+    if (windows.length === 0) {
+      openImagesInWindows(pendingFilePaths);
+      pendingFilePaths = [];
+    } else {
+      openImagesInWindows([filePath]);
+    }
   }
 });
 
@@ -146,8 +160,10 @@ ipcMain.on('open-image-paths', (_event, filePaths) => {
   openImagesInWindows(filePaths);
 });
 
-ipcMain.handle('show-context-menu', (event) => {
+ipcMain.handle('show-context-menu', async (event, state) => {
   const win = BrowserWindow.fromWebContents(event.sender);
+  const isFullscreen = win ? win.isFullScreen() : false;
+  const zoomPanelVisible = state?.zoomPanelVisible || false;
 
   const menu = Menu.buildFromTemplate([
     {
@@ -159,11 +175,11 @@ ipcMain.handle('show-context-menu', (event) => {
       click: () => event.sender.send('context-action', 'center-image')
     },
     {
-      label: '拡大縮小バーを表示/隠す',
+      label: zoomPanelVisible ? '拡大縮小バーを隠す' : '拡大縮小バーを表示',
       click: () => event.sender.send('context-action', 'toggle-zoom-bar')
     },
     {
-      label: '全画面を開始/終了',
+      label: isFullscreen ? '全画面表示を終了' : '全画面表示',
       click: () => event.sender.send('context-action', 'toggle-fullscreen')
     },
     {

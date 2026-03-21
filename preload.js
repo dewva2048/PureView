@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const { pathToFileURL } = require('url');
 
 contextBridge.exposeInMainWorld('nullViewerApi', {
-  showContextMenu: () => ipcRenderer.invoke('show-context-menu'),
+  showContextMenu: (state) => ipcRenderer.invoke('show-context-menu', state),
   onContextAction: (callback) => {
     const wrapped = (_event, action) => callback(action);
     ipcRenderer.on('context-action', wrapped);

@@ -32,6 +32,8 @@ const state = {
   zoomOptionsVisible: false,
   zoomInputEditing: false,
   zoomOptionIndex: 0,
+  pendingFullscreenFitReset: false,
+  fullscreenFitTimer: null,
   loaded: false
 };
 
@@ -157,6 +159,24 @@ function refreshResizeReference() {
   state.lastScreenY = window.screenY;
 }
 
+function scheduleFullscreenFitReset() {
+  if (!state.loaded) return;
+
+  if (state.fullscreenFitTimer) {
+    clearTimeout(state.fullscreenFitTimer);
+  }
+
+  // Wait until fullscreen transition and follow-up resize events settle.
+  state.fullscreenFitTimer = setTimeout(() => {
+    state.fullscreenFitTimer = null;
+    if (!state.loaded || !state.pendingFullscreenFitReset) return;
+
+    fitImageToViewport();
+    refreshResizeReference();
+    state.pendingFullscreenFitReset = false;
+  }, 140);
+}
+
 function setImage(src) {
   imageEl.src = src;
 }
@@ -189,6 +209,11 @@ imageEl.addEventListener('load', () => {
 
 imageEl.addEventListener('error', () => {
   state.loaded = false;
+  state.pendingFullscreenFitReset = false;
+  if (state.fullscreenFitTimer) {
+    clearTimeout(state.fullscreenFitTimer);
+    state.fullscreenFitTimer = null;
+  }
   imageEl.style.display = 'none';
 });
 
@@ -360,6 +385,10 @@ window.addEventListener('resize', () => {
     updateTransform();
     updateZoomControls();
     refreshResizeReference();
+
+    if (state.pendingFullscreenFitReset) {
+      scheduleFullscreenFitReset();
+    }
   }
 });
 
@@ -395,8 +424,8 @@ window.pureViewApi.onLoadImagePath((fileUrl) => {
 
 window.pureViewApi.onFullscreenChanged(() => {
   if (!state.loaded) return;
-  fitImageToViewport();
-  refreshResizeReference();
+  state.pendingFullscreenFitReset = true;
+  scheduleFullscreenFitReset();
 });
 
 zoomRangeEl.addEventListener('input', () => {

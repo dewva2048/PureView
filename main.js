@@ -142,6 +142,14 @@ function createWindow(initialFilePath = null) {
 
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'), query ? { query } : undefined);
 
+  win.on('enter-full-screen', () => {
+    win.webContents.send('fullscreen-changed', true);
+  });
+
+  win.on('leave-full-screen', () => {
+    win.webContents.send('fullscreen-changed', false);
+  });
+
   win.on('focus', () => {
     mainWindow = win;
   });

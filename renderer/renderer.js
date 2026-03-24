@@ -393,6 +393,12 @@ window.pureViewApi.onLoadImagePath((fileUrl) => {
   setImage(fileUrl);
 });
 
+window.pureViewApi.onFullscreenChanged(() => {
+  if (!state.loaded) return;
+  fitImageToViewport();
+  refreshResizeReference();
+});
+
 zoomRangeEl.addEventListener('input', () => {
   const percent = Number(zoomRangeEl.value);
   if (!Number.isFinite(percent)) return;

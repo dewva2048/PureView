@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('pureViewApi', {
     ipcRenderer.on('load-image-path', wrapped);
     return () => ipcRenderer.removeListener('load-image-path', wrapped);
   },
+  onFullscreenChanged: (callback) => {
+    const wrapped = (_event, isFullscreen) => callback(Boolean(isFullscreen));
+    ipcRenderer.on('fullscreen-changed', wrapped);
+    return () => ipcRenderer.removeListener('fullscreen-changed', wrapped);
+  },
   sendWindowCommand: (command) => ipcRenderer.send('window-command', command),
   openImagePaths: (filePaths) => ipcRenderer.send('open-image-paths', filePaths),
   startWindowDrag: (screenX, screenY) => ipcRenderer.send('start-window-drag', { screenX, screenY }),
